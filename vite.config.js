@@ -10,12 +10,6 @@ export default defineConfig({
     vue(),
     tailwindcss(),
   ],
-  server: {
-    host: true, // чтобы сервер слушал все адреса
-    allowedHosts: [
-      '114a0f8b211d.ngrok-free.app' // сюда добавляем хост ngrok
-    ]
-  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
