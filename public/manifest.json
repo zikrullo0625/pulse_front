@@ -1,0 +1,41 @@
+{
+  "name": "Моё приложение",
+  "id": "234",
+  "description": "sdfsdfsdfsfd",
+  "short_name": "App",
+  "start_url": "/?source=pwa",
+  "display": "standalone",
+  "background_color": "#35ace1",
+  "theme_color": "#35ace1",
+  "icons": [
+    {
+      "src": "/web-app-manifest-192x192.png",
+      "sizes": "any",
+      "type": "image/png"
+    },
+    {
+      "src": "/web-app-manifest-512x512.png",
+      "sizes": "any",
+      "type": "image/png"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/scr1.png",
+      "sizes": "1320x2868",
+      "type": "image/png"
+    },
+    {
+      "src": "/img.png",
+      "sizes": "1366x622",
+      "type": "image/png",
+      "form_factor": "wide"
+    }
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+myapp",
+      "url": "/?url=%s"
+    }
+  ]
+}
