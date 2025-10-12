@@ -1,7 +1,11 @@
 <template>
   <div class="space-y-2 p-4">
+    <div v-if="!messages.length" class="flex items-center justify-center h-full ">
+      <span class="text-gray-400 italic">Сообщений пока нет</span>
+    </div>
+
+    <div v-else>
     <div v-for="(group, groupIndex) in messageGroups" :key="groupIndex" class="message-group">
-      <!-- Дата -->
       <div
           v-if="group.showDate"
           class="date-divider px-4 py-1 rounded-xl border border-gray-300/50 bg-white/60 relative"
@@ -21,37 +25,36 @@
             {{ message.content }}
           </template>
 
-          <template v-else-if="message.type === 'image'">
+          <template v-else-if="message.files && message.type === 'photo'">
             <img
-                :src="message.content.url"
+                :src="message.files?.[0]?.url"
                 class="media-image"
-                @click="downloadFile(message.content)"
+                @click="downloadFile(message.files?.[0])"
             />
           </template>
 
-          <template v-else-if="message.type === 'video'">
-            <video :src="message.content.url" class="media-video" controls autoplay muted />
+          <template v-else-if="message.files && message.type === 'video'">
+            <video :src="message.files?.[0]?.url" class="media-video" controls autoplay muted />
           </template>
 
-          <template v-else-if="message.type === 'audio'">
+          <template v-else-if="message.files && message.type === 'audio'">
             <audio
-                :src="message.content.url"
+                :src="message.files?.[0]?.url"
                 controls
                 :class="[
                   'media-audio',
-                  message.user.id === currentUserId ? 'my' : 'him'
+                  message.user_id === currentUserId ? 'my' : 'him'
                 ]"
             />
           </template>
 
-          <!-- Файл -->
-          <template v-else-if="message.type === 'file'">
+          <template v-else-if="message.files && message.type === 'file'">
             <div
-                @click="downloadFile(message.content)"
+                @click="downloadFile(message.files?.[0])"
                 class="file-message flex items-center space-x-2 rounded-lg cursor-pointer"
             >
               <i class="fa-solid fa-file text-gray-600 text-lg"></i>
-              <span class="text-gray-800 truncate max-w-xs">{{ message.content.name }}</span>
+              <span class="text-gray-800 truncate max-w-xs">{{ message.files?.[0]?.name }}</span>
             </div>
           </template>
 
@@ -63,9 +66,10 @@
 
 
         <div v-if="group.messages.length" :class="timeClass(group.isMine)">
-          {{ formatTime(group.messages[group.messages.length - 1].timestamp) }}
+          {{ formatTime(group.messages[group.messages.length - 1].created_at) }}
         </div>
       </div>
+    </div>
     </div>
     <div ref="scrollAnchor"></div>
   </div>
@@ -88,24 +92,21 @@ export default {
     messageGroups() {
       if (!this.messages.length) return [];
 
-      // на всякий случай сортируем по времени (вверх -> вниз)
-      const msgs = [...this.messages].sort((a, b) => a.timestamp - b.timestamp);
+      const msgs = [...this.messages].sort((a, b) => a.created_at - b.created_at);
 
       const groups = [];
       let currentGroup = null;
       let lastDateKey = null;
 
       for (const message of msgs) {
-        const isMine = message.user.id === this.currentUserId;
+        const isMine = message.user_id === this.currentUserId;
 
-        // если вдруг timestamp в секундах — умножь на 1000 (или храни в мс)
-        const ts = typeof message.timestamp === 'number' && String(message.timestamp).length === 10
-            ? message.timestamp * 1000
-            : message.timestamp;
+        const ts = typeof message.created_at === 'number' && String(message.created_at).length === 10
+            ? message.created_at * 1000
+            : message.created_at;
 
         const d = new Date(ts);
 
-        // ключи: день и "час:минута"
         const dateKey = d.toDateString();
         const minuteKey =
             d.getFullYear() + '-' +
@@ -118,9 +119,9 @@ export default {
 
         const needNewGroup =
             !currentGroup ||
-            currentGroup.isMine !== isMine ||     // другой отправитель
-            currentGroup.minuteKey !== minuteKey ||// другая минута
-            showDate;                              // новый день
+            currentGroup.isMine !== isMine ||
+            currentGroup.minuteKey !== minuteKey ||
+            showDate;
 
         if (needNewGroup) {
           currentGroup = {
@@ -135,7 +136,6 @@ export default {
         } else {
           currentGroup.messages.push(message);
           currentGroup.lastTimestamp = ts;
-          // minuteKey у группы остаётся прежний — одна минута = одна группа
         }
 
         if (showDate) lastDateKey = dateKey;
@@ -168,11 +168,9 @@ export default {
     },
     messageBubbleClass(message, isMine, messageIndex, totalInGroup) {
       if (['image', 'video', 'audio'].includes(message.type)) {
-        // медиа — без фона, только обёртка для отступов
         return "my-1";
       }
 
-      // для текста остаётся старая логика
       let base = "px-4 py-2 max-w-xs break-words text-base leading-snug shadow-sm transition";
 
       if (isMine) {
@@ -236,7 +234,10 @@ export default {
     },
 
     formatTime(timestamp) {
-      return new Date(timestamp).toLocaleTimeString('ru-RU', {
+      const date = new Date(timestamp);
+      date.setHours(date.getHours() + 19);
+
+      return date.toLocaleTimeString('ru-RU', {
         hour: '2-digit',
         minute: '2-digit'
       });
@@ -304,7 +305,6 @@ export default {
 .media-image,
 .media-video {
   max-width: 250px;
-  border-radius: 12px;
   display: block;
 }
 .file-message {

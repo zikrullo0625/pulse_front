@@ -22,14 +22,24 @@ export default {
   name: "App",
   data() {
     return {
-      loading: true,
+      loading: false,
       logo: logoImg
     }
   },
+  methods: {
+    updateUserStatus(status) {
+      this.$api.post('/update-user-status', { status })
+    }
+  },
   mounted() {
-    setTimeout(() => {
-      this.loading = false
-    }, 1500) // 1.5 секунды
+    this.updateUserStatus('online');
+
+    window.addEventListener('beforeunload', () => {
+      this.$api.post('/update-user-status', { status })
+    });
+  },
+  beforeUnmount() {
+    this.updateUserStatus('offline');
   }
 }
 </script>

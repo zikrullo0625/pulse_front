@@ -1,0 +1,23 @@
+{ content: 'Привет! Как дела?', type: 'text', timestamp: new Date(new Date().setDate(new Date().getDate() - 1)).getTime() - 3600000, user: {id: 1} },
+{ content: 'Привет! Всё отлично, а у тебя?', type: 'text', timestamp: new Date(new Date().setDate(new Date().getDate() - 1)).getTime() - 3500000, user: {id: 2} },
+{ content: 'Нормально, спасибо!', type: 'text', timestamp: new Date(new Date().setDate(new Date().getDate() - 1)).getTime() - 3400000, user: {id: 1} },
+
+{ content: 'Смотри, какая фотка!', type: 'text', timestamp: Date.now() - 600000, user: {id: 1} },
+{ content: { name: 'photo1.jpg', url: 'https://t4.ftcdn.net/jpg/02/01/78/01/360_F_201780104_hetXS26W8alnsbDKbpnr4sVizJfiO12w.jpg' }, type: 'image', timestamp: Date.now() - 590000, user: {id: 1} },
+{ content: 'А это короткое видео', type: 'text', timestamp: Date.now() - 580000, user: {id: 2} },
+{ content: { name: 'video1.mp4', url: 'http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' }, type: 'video', timestamp: Date.now() - 570000, user: {id: 2} },
+{ content: 'Вот аудио сообщение', type: 'text', timestamp: Date.now() - 560000, user: {id: 1} },
+{ content: { name: 'audio1.mp3', url: 'https://github.com/rafaelreis-hotmart/Audio-Sample-files/raw/master/sample.mp3' }, type: 'audio', timestamp: Date.now() - 550000, user: {id: 1} },
+{ content: { name: 'audio2.mp3', url: 'https://github.com/rafaelreis-hotmart/Audio-Sample-files/raw/master/sample.mp3' }, type: 'audio', timestamp: Date.now() - 550000, user: {id: 2} },
+
+{ content: 'Хаха, круто!', type: 'text', timestamp: Date.now() - 300000, user: {id: 2} },
+{ content: { name: 'photo2.jpg', url: 'https://t4.ftcdn.net/jpg/02/01/78/01/360_F_201780104_hetXS26W8alnsbDKbpnr4sVizJfiO12w.jpg' }, type: 'image', timestamp: Date.now() - 290000, user: {id: 2} },
+{
+type: "file",
+content: {
+name: "example.jpeg",
+url: "https://t4.ftcdn.net/jpg/02/01/78/01/360_F_201780104_hetXS26W8alnsbDKbpnr4sVizJfiO12w.jpg"
+},
+user: { id: 2 },
+timestamp: "2025-09-07T09:00:00Z"
+}

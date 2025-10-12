@@ -1,75 +1,153 @@
 <template>
   <div
-      class="w-full min-h-screen bg-fixed bg-cover bg-center"
+      class="w-full h-screen flex flex-col bg-fixed bg-cover bg-center"
       :style="{ backgroundImage: `url(${bg1})` }"
   >
-    <ChatHeader class="fixed top-0 left-0 z-10" :user="chatWith" />
+    <ChatHeader
+        v-if="headerConversation"
+        class="fixed top-0 left-0 z-10 w-full"
+        :conversation="headerConversation"
+    />
 
-    <div class="pt-20">
-      <Messages :messages="messages" :current-user-id="1" ref="messagesRef" />
+    <div class="flex-1 overflow-y-auto pt-20  px-2">
+      <Messages :messages="messages" :current-user-id="currentUserId" ref="messagesRef"/>
     </div>
 
-    <ChatInput class="z-10" @send="handleSendMessage" />
+    <ChatInput
+        class="fixed bottom-0 left-0 w-full z-10"
+        @send="handleSendMessage"
+    />
   </div>
 </template>
-
-
 
 <script>
 import ChatHeader from "@/components/ChatHeader.vue";
 import bg1 from "@/assets/bg1.jpg";
 import Messages from "@/components/Messages.vue";
 import ChatInput from "@/components/ChatInput.vue";
+import {echo} from "@/echo.js";
 
 export default {
-  components: {ChatInput, Messages, ChatHeader },
+  components: { ChatInput, Messages, ChatHeader },
+  props: ["conversation_id"],
   data() {
     return {
       bg1,
-      chatWith: {
-        name: 'Muhammadali',
-        status: 'Online',
-        avatar: 'https://t4.ftcdn.net/jpg/02/01/78/01/360_F_201780104_hetXS26W8alnsbDKbpnr4sVizJfiO12w.jpg  ',
-      },
-      messages: [
-        // Вчерашние текстовые сообщения
-        { content: 'Привет! Как дела?', type: 'text', timestamp: new Date(new Date().setDate(new Date().getDate() - 1)).getTime() - 3600000, user: {id: 1} },
-        { content: 'Привет! Всё отлично, а у тебя?', type: 'text', timestamp: new Date(new Date().setDate(new Date().getDate() - 1)).getTime() - 3500000, user: {id: 2} },
-        { content: 'Нормально, спасибо!', type: 'text', timestamp: new Date(new Date().setDate(new Date().getDate() - 1)).getTime() - 3400000, user: {id: 1} },
-
-        // Текущие текстовые и медиа-сообщения
-        { content: 'Смотри, какая фотка!', type: 'text', timestamp: Date.now() - 600000, user: {id: 1} },
-        { content: { name: 'photo1.jpg', url: 'https://t4.ftcdn.net/jpg/02/01/78/01/360_F_201780104_hetXS26W8alnsbDKbpnr4sVizJfiO12w.jpg' }, type: 'image', timestamp: Date.now() - 590000, user: {id: 1} },
-        { content: 'А это короткое видео', type: 'text', timestamp: Date.now() - 580000, user: {id: 2} },
-        { content: { name: 'video1.mp4', url: 'http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' }, type: 'video', timestamp: Date.now() - 570000, user: {id: 2} },
-        { content: 'Вот аудио сообщение', type: 'text', timestamp: Date.now() - 560000, user: {id: 1} },
-        { content: { name: 'audio1.mp3', url: 'https://github.com/rafaelreis-hotmart/Audio-Sample-files/raw/master/sample.mp3' }, type: 'audio', timestamp: Date.now() - 550000, user: {id: 1} },
-        { content: { name: 'audio2.mp3', url: 'https://github.com/rafaelreis-hotmart/Audio-Sample-files/raw/master/sample.mp3' }, type: 'audio', timestamp: Date.now() - 550000, user: {id: 2} },
-
-        // Совсем новое сообщение
-        { content: 'Хаха, круто!', type: 'text', timestamp: Date.now() - 300000, user: {id: 2} },
-        { content: { name: 'photo2.jpg', url: 'https://t4.ftcdn.net/jpg/02/01/78/01/360_F_201780104_hetXS26W8alnsbDKbpnr4sVizJfiO12w.jpg' }, type: 'image', timestamp: Date.now() - 290000, user: {id: 2} },
-        {
-          type: "file",
-          content: {
-            name: "example.jpeg",
-            url: "https://t4.ftcdn.net/jpg/02/01/78/01/360_F_201780104_hetXS26W8alnsbDKbpnr4sVizJfiO12w.jpg"
-          },
-          user: { id: 2 },
-          timestamp: "2025-09-07T09:00:00Z"
-        }
-      ]
+      chatWith: {},
+      messages: [],
+      conversation: {},
+      currentUserId: parseInt(localStorage.getItem("current_user_id")),
     };
   },
+  mounted() {
+    this.initializePusher();
+    this.getConversation();
+  },
+  computed: {
+    headerConversation() {
+      if (this.conversation && this.conversation.type && this.conversation.type !== 'private') {
+        return this.conversation;
+      }
+      if (this.chatWith && this.chatWith.id) {
+        return this.chatWith;
+      }
+      return null;
+    }
+  },
   methods: {
-    handleSendMessage(message) {
-      this.messages.push({
-        content: message.content,
-        timestamp: new Date(),
-        user: {id: 1},
-        type: message.type
-      })
+    initializePusher() {
+      echo.private('chat.' + this.conversation_id)
+          .listen('.message-event', (e) => {
+              if (typeof this[e.message.event_type] === 'function') {
+                this[e.message.event_type](e.message);
+              } else {
+                console.warn(`Handler ${e.message.event_type} not found`, e);
+              }
+          });
+      echo.channel('users')
+          .listen('UserStatusUpdated', (e) => {
+            if (e.user.id === this.chatWith.id) {
+              console.log(this.chatWith.status = e.user.status);
+            }
+          });
+    },
+    updateSendMessage(message) {
+      this.messages.push(message)
+    },
+    getConversation() {
+      this.$api.get(`/get-conversation`, { conversation_id: this.conversation_id })
+          .then((res) => {
+            this.conversation = res.data.conversation;
+            this.chatWith = res.data.conversation.users
+                .find(u => u.id !== parseInt(this.currentUserId));
+            console.log(this.chatWith)
+            console.log(res.data.conversation)
+
+            this.messages = res.data.conversation.messages;
+          });
+    },
+    async handleSendMessage(message) {
+      try {
+        console.log('Sending message:', message);
+
+        const formData = new FormData();
+        formData.append('conversation_id', this.conversation_id);
+        formData.append('content', message.content);
+        formData.append('type', message.type);
+        formData.append('event_type', 'updateSendMessage');
+
+        // File handling with better validation
+        if (message.file && message.file instanceof File) {
+          console.log('Appending file:', {
+            name: message.file.name,
+            size: message.file.size,
+            type: message.file.type
+          });
+          formData.append('file', message.file, message.file.name);
+        }
+
+        if (message.duration) {
+          formData.append('duration', message.duration);
+        }
+
+        if (message.size) {
+          formData.append('size', message.size);
+        }
+
+        for (const [k, v] of formData.entries()) {
+          console.log('FormData entry:', k, v);
+        }
+
+        const response = await this.$api.post(`/send-message`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data'
+          },
+        });
+
+        this.messages.push(response.data.message);
+
+      } catch (error) {
+        console.error('Error sending message:', error);
+        if (error.response) {
+          console.error('Error response:', error.response.data);
+        }
+      }
     },
   }
 };
 </script>
+
+<style scoped>
+.chat-input {
+  position: sticky;
+  bottom: 0;
+}
+
+/* Анимация плавного перехода */
+.fade-enter-active, .fade-leave-active {
+  transition: opacity 0.1s ease, transform 0.1s ease;
+}
+.fade-enter-from, .fade-leave-to {
+  opacity: 0;
+}
+</style>
